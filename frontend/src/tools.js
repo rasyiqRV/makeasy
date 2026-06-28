@@ -8,6 +8,7 @@ export const CATEGORIES = [
   { id: 'edit', label: 'Edit PDF' },
   { id: 'security', label: 'Keamanan PDF' },
   { id: 'ai', label: 'AI & Teks' },
+  { id: 'image', label: 'Alat Gambar' },
   { id: 'photo', label: 'Studio Foto' },
 ]
 
@@ -221,10 +222,132 @@ export const TOOLS = [
     route: '/translate',
   },
 
+  // -------- Alat Gambar (iLoveIMG-style) --------
+  {
+    id: 'img-compress', title: 'Kompres Gambar', category: 'image', icon: 'compress', color: '#16a34a',
+    desc: 'Perkecil ukuran JPG, PNG, WEBP, atau GIF dengan kualitas tetap baik.',
+    endpoint: '/api/img/compress', accept: 'image/*', fileField: 'file',
+    fields: [
+      { name: 'quality', label: 'Kualitas', type: 'range', min: 10, max: 100, step: 1, default: '70' },
+      { name: 'fmt', label: 'Format hasil', type: 'select', default: 'jpg', options: [
+        { value: 'jpg', label: 'JPG' }, { value: 'png', label: 'PNG' }, { value: 'webp', label: 'WEBP' } ] },
+    ],
+  },
+  {
+    id: 'img-resize', title: 'Ubah Ukuran', category: 'image', icon: 'resize', color: '#0ea5e9',
+    desc: 'Ubah dimensi gambar lewat piksel atau persentase.',
+    endpoint: '/api/img/resize', accept: 'image/*', fileField: 'file',
+    fields: [
+      { name: 'percent', label: 'Skala persen (0 = pakai piksel di bawah)', type: 'number', default: '50' },
+      { name: 'width', label: 'Lebar (px, 0 = otomatis)', type: 'number', default: '0' },
+      { name: 'height', label: 'Tinggi (px, 0 = otomatis)', type: 'number', default: '0' },
+      { name: 'keep_aspect', label: 'Jaga rasio aspek', type: 'checkbox', default: 'true' },
+    ],
+  },
+  {
+    id: 'img-crop', title: 'Crop Gambar', category: 'image', icon: 'crop', color: '#06b6d4',
+    desc: 'Pangkas gambar pada area tertentu (x, y, lebar, tinggi).',
+    endpoint: '/api/img/crop', accept: 'image/*', fileField: 'file',
+    fields: [
+      { name: 'x', label: 'X (px dari kiri)', type: 'number', default: '0' },
+      { name: 'y', label: 'Y (px dari atas)', type: 'number', default: '0' },
+      { name: 'width', label: 'Lebar (px, 0 = sampai tepi)', type: 'number', default: '0' },
+      { name: 'height', label: 'Tinggi (px, 0 = sampai tepi)', type: 'number', default: '0' },
+    ],
+  },
+  {
+    id: 'img-convert', title: 'Konversi Gambar', category: 'image', icon: 'convert', color: '#f59e0b',
+    desc: 'Ubah format gambar: ke/dari JPG, PNG, WEBP, GIF, BMP, TIFF.',
+    endpoint: '/api/img/convert', accept: 'image/*', fileField: 'file',
+    fields: [
+      { name: 'target', label: 'Format tujuan', type: 'select', default: 'png', options: [
+        { value: 'png', label: 'PNG' }, { value: 'jpg', label: 'JPG' }, { value: 'webp', label: 'WEBP' },
+        { value: 'gif', label: 'GIF' }, { value: 'bmp', label: 'BMP' }, { value: 'tiff', label: 'TIFF' } ] },
+      { name: 'quality', label: 'Kualitas (untuk JPG/WEBP)', type: 'range', min: 10, max: 100, step: 1, default: '90' },
+    ],
+  },
+  {
+    id: 'img-edit', title: 'Photo Editor', category: 'image', icon: 'edit', color: '#db2777',
+    desc: 'Atur kecerahan, kontras, saturasi, ketajaman, dan filter.',
+    endpoint: '/api/img/edit', accept: 'image/*', fileField: 'file',
+    fields: [
+      { name: 'brightness', label: 'Kecerahan', type: 'range', min: 0.2, max: 2, step: 0.05, default: '1' },
+      { name: 'contrast', label: 'Kontras', type: 'range', min: 0.2, max: 2, step: 0.05, default: '1' },
+      { name: 'saturation', label: 'Saturasi', type: 'range', min: 0, max: 2, step: 0.05, default: '1' },
+      { name: 'sharpness', label: 'Ketajaman', type: 'range', min: 0, max: 3, step: 0.05, default: '1' },
+      { name: 'filter_name', label: 'Filter', type: 'select', default: 'none', options: [
+        { value: 'none', label: 'Tanpa filter' }, { value: 'grayscale', label: 'Hitam-putih' },
+        { value: 'sepia', label: 'Sepia' }, { value: 'sharpen', label: 'Pertajam' },
+        { value: 'blur', label: 'Blur' }, { value: 'invert', label: 'Negatif' } ] },
+    ],
+  },
+  {
+    id: 'img-upscale', title: 'Upscale Gambar', category: 'image', icon: 'upscale', color: '#10b981',
+    desc: 'Perbesar resolusi gambar dengan penajaman (Lanczos + unsharp).',
+    endpoint: '/api/img/upscale', accept: 'image/*', fileField: 'file',
+    fields: [
+      { name: 'scale', label: 'Faktor perbesar', type: 'select', default: '2', options: [
+        { value: '2', label: '2x' }, { value: '3', label: '3x' }, { value: '4', label: '4x' } ] },
+    ],
+  },
+  {
+    id: 'img-watermark', title: 'Watermark Gambar', category: 'image', icon: 'watermark', color: '#c026d3',
+    desc: 'Cap teks ke gambar dengan warna, posisi, dan transparansi pilihan.',
+    endpoint: '/api/img/watermark', accept: 'image/*', fileField: 'file',
+    fields: [
+      { name: 'text', label: 'Teks watermark', type: 'text', default: 'MakEasy', required: true },
+      { name: 'color', label: 'Warna', type: 'color', default: '#ffffff' },
+      { name: 'opacity', label: 'Transparansi', type: 'range', min: 0.05, max: 1, step: 0.05, default: '0.5' },
+      { name: 'position', label: 'Posisi', type: 'select', default: 'bottom-right', options: [
+        { value: 'bottom-right', label: 'Bawah kanan' }, { value: 'bottom-left', label: 'Bawah kiri' },
+        { value: 'top-right', label: 'Atas kanan' }, { value: 'top-left', label: 'Atas kiri' },
+        { value: 'center', label: 'Tengah' } ] },
+      { name: 'tiled', label: 'Ulangi memenuhi gambar (tiled)', type: 'checkbox', default: 'false' },
+    ],
+  },
+  {
+    id: 'img-meme', title: 'Pembuat Meme', category: 'image', icon: 'meme', color: '#8b5cf6',
+    desc: 'Tambah teks atas & bawah gaya meme klasik dengan outline.',
+    endpoint: '/api/img/meme', accept: 'image/*', fileField: 'file',
+    fields: [
+      { name: 'top', label: 'Teks atas', type: 'text', default: '' },
+      { name: 'bottom', label: 'Teks bawah', type: 'text', default: '' },
+    ],
+  },
+  {
+    id: 'img-rotate', title: 'Putar Gambar', category: 'image', icon: 'rotate', color: '#6366f1',
+    desc: 'Putar gambar pada sudut berapa pun.',
+    endpoint: '/api/img/rotate', accept: 'image/*', fileField: 'file',
+    fields: [
+      { name: 'angle', label: 'Sudut (derajat, searah jarum jam)', type: 'number', default: '90' },
+    ],
+  },
+  {
+    id: 'img-html', title: 'HTML ke Gambar', category: 'image', icon: 'html', color: '#ec4899',
+    desc: 'Render markup HTML menjadi gambar PNG.',
+    endpoint: '/api/img/html', noFile: true,
+    fields: [{ name: 'html', label: 'Kode HTML', type: 'textarea', default: '<h1>Halo</h1>\n<p>HTML jadi gambar.</p>', required: true }],
+  },
+  {
+    id: 'img-blur-face', title: 'Blur Wajah', category: 'image', icon: 'blur', color: '#3b82f6',
+    desc: 'Deteksi wajah otomatis dan buramkan untuk menjaga privasi.',
+    endpoint: '/api/img/blur-face', accept: 'image/*', fileField: 'file',
+    fields: [{ name: 'strength', label: 'Kekuatan blur', type: 'range', min: 11, max: 99, step: 2, default: '35' }],
+  },
+  {
+    id: 'img-bg-color', title: 'Background Berwarna', category: 'image', icon: 'palette', color: '#ef4444',
+    desc: 'Hapus background lalu ganti dengan warna solid (merah, biru, dll).',
+    endpoint: '/api/img/background-color', accept: 'image/*', fileField: 'file',
+    fields: [
+      { name: 'color', label: 'Warna background', type: 'color', default: '#ff0000' },
+      { name: 'remove_first', label: 'Hapus background dulu (otomatis)', type: 'checkbox', default: 'true' },
+    ],
+  },
+
   // -------- Photo Studio --------
   {
     id: 'photo-studio', title: 'Studio Foto', category: 'photo', icon: 'magic', color: '#e11d48',
-    desc: 'Hapus background foto dan tambahkan stroke garis tepi berbagai warna.',
+    desc: 'Hapus background, ganti dengan warna, dan tambah stroke garis tepi.',
     route: '/photo-studio', fields: [],
   },
 ]

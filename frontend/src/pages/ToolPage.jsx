@@ -112,6 +112,22 @@ export default function ToolPage() {
         </span>
       )
     }
+    if (f.type === 'checkbox') {
+      const checked = String(values[f.name]) === 'true'
+      return (
+        <span className="checkbox">
+          <input type="checkbox" checked={checked}
+            onChange={(e) => set(e.target.checked ? 'true' : 'false')} />
+          <span>{checked ? 'Aktif' : 'Nonaktif'}</span>
+        </span>
+      )
+    }
+    if (f.type === 'range') {
+      return (
+        <input type="range" min={f.min} max={f.max} step={f.step || 1}
+          value={values[f.name]} onChange={(e) => set(e.target.value)} />
+      )
+    }
     return (
       <input type={f.type} value={values[f.name]} onChange={(e) => set(e.target.value)} />
     )
@@ -184,7 +200,7 @@ export default function ToolPage() {
             <div className="fields">
               {tool.fields.map((f) => (
                 <label key={f.name} className="field">
-                  <span>{f.label}</span>
+                  <span>{f.label}{f.type === 'range' ? `: ${values[f.name]}` : ''}</span>
                   {renderField(f)}
                 </label>
               ))}

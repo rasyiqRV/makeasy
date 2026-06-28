@@ -6,7 +6,7 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 
-from tools import pdf_tools, image_tools, office_tools, ocr_tools, text_tools
+from tools import pdf_tools, image_tools, office_tools, ocr_tools, text_tools, imgops
 
 app = FastAPI(title="iLovePDF Clone API", version="1.0.0")
 
@@ -40,6 +40,16 @@ def _png_response(data: bytes, filename: str) -> Response:
         content=data,
         media_type="image/png",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+def _img_response(result, base_name: str) -> Response:
+    """Unpack a (bytes, mime, ext) tuple from imgops into a download response."""
+    data, mime, ext = result
+    return Response(
+        content=data,
+        media_type=mime,
+        headers={"Content-Disposition": f'attachment; filename="{base_name}.{ext}"'},
     )
 
 
@@ -383,6 +393,126 @@ async def translate(
         raise HTTPException(400, str(e))
     except Exception as e:
         raise HTTPException(400, f"Gagal menerjemahkan: {e}")
+
+
+@app.post("/api/img/compress")
+async def img_compress(file: UploadFile = File(...), quality: int = Form(70), fmt: str = Form("jpg")):
+    data = await file.read()
+    try:
+        return _img_response(imgops.compress_image(data, quality, fmt), "compressed")
+    except Exception as e:
+        raise HTTPException(400, f"Gagal kompres: {e}")
+
+
+@app.post("/api/img/resize")
+async def img_resize(file: UploadFile = File(...), width: int = Form(0),
+                     height: int = Form(0), percent: float = Form(0),
+                     keep_aspect: bool = Form(True)):
+    data = await file.read()
+    try:
+        return _img_response(imgops.resize_image(data, width, height, percent, keep_aspect), "resized")
+    except Exception as e:
+        raise HTTPException(400, f"Gagal resize: {e}")
+
+
+@app.post("/api/img/crop")
+async def img_crop(file: UploadFile = File(...), x: int = Form(0), y: int = Form(0),
+                   width: int = Form(0), height: int = Form(0)):
+    data = await file.read()
+    try:
+        return _img_response(imgops.crop_image(data, x, y, width, height), "cropped")
+    except Exception as e:
+        raise HTTPException(400, f"Gagal crop: {e}")
+
+
+@app.post("/api/img/convert")
+async def img_convert(file: UploadFile = File(...), target: str = Form("png"), quality: int = Form(90)):
+    data = await file.read()
+    try:
+        return _img_response(imgops.convert_image(data, target, quality), "converted")
+    except Exception as e:
+        raise HTTPException(400, f"Gagal konversi: {e}")
+
+
+@app.post("/api/img/edit")
+async def img_edit(file: UploadFile = File(...), brightness: float = Form(1.0),
+                   contrast: float = Form(1.0), saturation: float = Form(1.0),
+                   sharpness: float = Form(1.0), filter_name: str = Form("none")):
+    data = await file.read()
+    try:
+        return _img_response(imgops.adjust_image(data, brightness, contrast, saturation, sharpness, filter_name), "edited")
+    except Exception as e:
+        raise HTTPException(400, f"Gagal edit: {e}")
+
+
+@app.post("/api/img/upscale")
+async def img_upscale(file: UploadFile = File(...), scale: int = Form(2)):
+    data = await file.read()
+    try:
+        return _img_response(imgops.upscale_image(data, scale), "upscaled")
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except Exception as e:
+        raise HTTPException(400, f"Gagal upscale: {e}")
+
+
+@app.post("/api/img/watermark")
+async def img_watermark(file: UploadFile = File(...), text: str = Form("watermark"),
+                        color: str = Form("#ffffff"), opacity: float = Form(0.5),
+                        position: str = Form("bottom-right"), fontsize: int = Form(0),
+                        tiled: bool = Form(False)):
+    data = await file.read()
+    try:
+        return _img_response(imgops.watermark_image(data, text, color, opacity, position, fontsize, tiled), "watermarked")
+    except Exception as e:
+        raise HTTPException(400, f"Gagal watermark: {e}")
+
+
+@app.post("/api/img/meme")
+async def img_meme(file: UploadFile = File(...), top: str = Form(""), bottom: str = Form("")):
+    data = await file.read()
+    try:
+        return _img_response(imgops.meme_image(data, top, bottom), "meme")
+    except Exception as e:
+        raise HTTPException(400, f"Gagal membuat meme: {e}")
+
+
+@app.post("/api/img/rotate")
+async def img_rotate(file: UploadFile = File(...), angle: int = Form(90)):
+    data = await file.read()
+    try:
+        return _img_response(imgops.rotate_image(data, angle), "rotated")
+    except Exception as e:
+        raise HTTPException(400, f"Gagal memutar: {e}")
+
+
+@app.post("/api/img/html")
+async def img_html(html: str = Form(...)):
+    try:
+        return _img_response(imgops.html_to_image(html), "html")
+    except Exception as e:
+        raise HTTPException(400, f"Gagal konversi HTML: {e}")
+
+
+@app.post("/api/img/blur-face")
+async def img_blur_face(file: UploadFile = File(...), strength: int = Form(35)):
+    data = await file.read()
+    try:
+        return _img_response(imgops.blur_face(data, strength), "blurred")
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except Exception as e:
+        raise HTTPException(400, f"Gagal blur wajah: {e}")
+
+
+@app.post("/api/img/background-color")
+async def img_bg_color(file: UploadFile = File(...), color: str = Form("#ffffff"),
+                       remove_first: bool = Form(True)):
+    data = await file.read()
+    try:
+        return _img_response(imgops.color_background(data, color, remove_first), "background")
+    except Exception as e:
+        raise HTTPException(400, f"Gagal ganti background: {e}")
 
 
 @app.post("/api/image/remove-bg")

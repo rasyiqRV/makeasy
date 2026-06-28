@@ -13,6 +13,7 @@ export default function PhotoStudio() {
   const [color, setColor] = useState('#ffffff')
   const [width, setWidth] = useState(14)
   const [removeBgFirst, setRemoveBgFirst] = useState(true)
+  const [bgColor, setBgColor] = useState('#ff0000')
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
 
@@ -130,6 +131,27 @@ export default function PhotoStudio() {
                   color, width, remove_bg: removeBgFirst,
                 })}>
                 {busy === '/api/image/stroke' ? 'Memproses…' : 'Terapkan Stroke'}
+              </button>
+            </div>
+
+            <div className="control-group">
+              <h3>3. Background Berwarna</h3>
+              <p className="muted">Ganti latar dengan warna solid seperti merah atau biru.</p>
+
+              <label className="field">
+                <span>Warna background</span>
+                <div className="color-row">
+                  {['#ff0000', '#0052cc', '#16a34a', '#ffab00', '#000000', '#ffffff', '#ff66c4', '#06b6d4'].map((c) => (
+                    <button key={c} className={`swatch ${bgColor === c ? 'active' : ''}`}
+                      style={{ background: c }} onClick={() => setBgColor(c)} aria-label={c} />
+                  ))}
+                  <input type="color" value={bgColor} onChange={(e) => setBgColor(e.target.value)} />
+                </div>
+              </label>
+
+              <button className="btn-primary" disabled={!!busy}
+                onClick={() => run('/api/img/background-color', { color: bgColor, remove_first: true })}>
+                {busy === '/api/img/background-color' ? 'Memproses…' : 'Terapkan Background'}
               </button>
             </div>
 

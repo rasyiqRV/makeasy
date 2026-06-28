@@ -39,7 +39,16 @@ berjalan di server lokal kamu, file tidak dikirim ke pihak ketiga.
 
 ### Studio Foto
 - **Hapus Background** otomatis (rembg / U2-Net)
+- **Background Berwarna** — ganti latar dengan warna solid (merah, biru, dll)
 - **Stroke Garis Tepi** — outline berwarna, warna & ketebalan bebas, preview langsung
+
+### Alat Gambar (gaya iLoveIMG)
+- **Kompres Gambar**, **Ubah Ukuran**, **Crop Gambar**, **Putar Gambar**
+- **Konversi Gambar** (JPG/PNG/WEBP/GIF/BMP/TIFF)
+- **Photo Editor** (kecerahan, kontras, saturasi, ketajaman, filter)
+- **Upscale Gambar** (Lanczos + unsharp), **Watermark Gambar**
+- **Pembuat Meme**, **HTML ke Gambar**, **Blur Wajah** (OpenCV)
+- **Background Berwarna** — hapus latar lalu isi warna solid
 
 Semua hasil bisa diunduh langsung dari browser.
 
