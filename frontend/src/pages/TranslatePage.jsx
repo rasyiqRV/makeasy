@@ -25,6 +25,7 @@ export default function TranslatePage() {
   const [text, setText] = useState('')
   const [source, setSource] = useState('auto')
   const [target, setTarget] = useState('en')
+  const [layout, setLayout] = useState('keep')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [textResult, setTextResult] = useState('')
@@ -43,6 +44,7 @@ export default function TranslatePage() {
       fd.append('target', target)
       if (file) {
         fd.append('file', file)
+        fd.append('layout', layout)
         const { blob, filename } = await postForm('/api/text/translate', fd)
         setPdfResult({ blob, filename })
       } else {
@@ -94,6 +96,24 @@ export default function TranslatePage() {
             onChange={(e) => { setFile(e.target.files[0]); setText('') }} />
           <p className="dz-sub">{file ? `📄 ${file.name} → hasil berupa PDF` : 'Pilih PDF (hasil PDF), atau ketik teks di bawah'}</p>
         </div>
+
+        {file && (
+          <div className="output-mode">
+            <span className="field-label">Format keluaran PDF</span>
+            <div className="mode-options">
+              <button type="button" className={`mode-card ${layout === 'keep' ? 'active' : ''}`}
+                onClick={() => setLayout('keep')}>
+                <strong>Pertahankan tata letak</strong>
+                <span>Posisi, gambar, dan tata letak asli dijaga; teks diganti terjemahan.</span>
+              </button>
+              <button type="button" className={`mode-card ${layout === 'text' ? 'active' : ''}`}
+                onClick={() => setLayout('text')}>
+                <strong>Hanya teks</strong>
+                <span>Susun ulang jadi dokumen teks bersih tanpa tata letak asli.</span>
+              </button>
+            </div>
+          </div>
+        )}
 
         <label className="field" style={{ marginTop: 18 }}>
           <span>Atau tempel teks</span>

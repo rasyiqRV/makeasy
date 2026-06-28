@@ -104,8 +104,12 @@ def translate_text(text: str, source: str = "auto", target: str = "en") -> str:
     return "\n".join(out)
 
 
-def translate_pdf(data: bytes, source: str = "auto", target: str = "en") -> bytes:
-    """Translate a PDF's text and render the result as a new PDF."""
+def translate_pdf(data: bytes, source: str = "auto", target: str = "en",
+                  layout: str = "text") -> bytes:
+    """Translate a PDF. layout='text' rebuilds a clean text-only PDF;
+    layout='keep' translates in place to preserve the original layout."""
+    if layout == "keep":
+        return translate_pdf_layout(data, source, target)
     from . import pdf_tools
     text = extract_text(data)
     translated = translate_text(text, source, target)
@@ -113,3 +117,84 @@ def translate_pdf(data: bytes, source: str = "auto", target: str = "en") -> byte
     body = "".join(f"<p>{html_lib.escape(p)}</p>" for p in paragraphs)
     html = f"<html><body style='font-family:sans-serif;font-size:11pt'>{body}</body></html>"
     return pdf_tools.html_to_pdf(html)
+
+
+def _int_to_rgb01(color: int):
+    return ((color >> 16 & 255) / 255, (color >> 8 & 255) / 255, (color & 255) / 255)
+
+
+def _fit_fontsize(rect, text: str, start: float) -> float:
+    """Estimate the largest font size that lets `text` fit inside `rect`."""
+    import math
+    w, h = rect.width, rect.height
+    fs = max(6.0, float(start))
+    while fs > 5:
+        chars_per_line = max(1, int(w / (0.5 * fs)))
+        lines = max(1, math.ceil(len(text) / chars_per_line))
+        if lines * fs * 1.15 <= h:
+            return fs
+        fs -= 0.5
+    return 5.0
+
+
+def translate_pdf_layout(data: bytes, source: str = "auto", target: str = "en") -> bytes:
+    """Translate text block-by-block while keeping the original page layout,
+    images and positions intact."""
+    import fitz
+    from deep_translator import GoogleTranslator
+
+    translator = GoogleTranslator(source=source, target=target)
+    doc = fitz.open(stream=data, filetype="pdf")
+
+    for page in doc:
+        info = page.get_text("dict")
+        items = []  # (rect, original_text, fontsize, color)
+        for block in info.get("blocks", []):
+            if block.get("type", 1) != 0:  # skip images/other
+                continue
+            spans = [s for line in block.get("lines", []) for s in line.get("spans", [])]
+            if not spans:
+                continue
+            lines = ["".join(s["text"] for s in line["spans"]) for line in block["lines"]]
+            text = "\n".join(lines).strip()
+            if not text:
+                continue
+            size = max((s.get("size", 11) for s in spans), default=11)
+            color = spans[0].get("color", 0)
+            items.append((fitz.Rect(block["bbox"]), text, size, color))
+
+        if not items:
+            continue
+
+        # Translate each block (fall back to original text on failure).
+        translated = []
+        for _, text, _, _ in items:
+            flat = " ".join(text.split())
+            try:
+                translated.append(translator.translate(flat) or flat)
+            except Exception:
+                translated.append(flat)
+
+        # Cover the original text with white, then write the translation.
+        for rect, _, _, _ in items:
+            page.add_redact_annot(rect, fill=(1, 1, 1))
+        try:
+            page.apply_redactions(images=fitz.PDF_REDACT_IMAGE_NONE)
+        except Exception:
+            page.apply_redactions()
+
+        for (rect, _, size, color), tr in zip(items, translated):
+            fs = _fit_fontsize(rect, tr, size)
+            # Expand the box downward a little so a single tight line still fits.
+            draw_rect = fitz.Rect(rect.x0, rect.y0, rect.x1,
+                                  max(rect.y1, rect.y0 + fs * 1.4))
+            rc = page.insert_textbox(draw_rect, tr, fontsize=fs, fontname="helv",
+                                     color=_int_to_rgb01(color), align=0)
+            # Last-resort fallback: if it still didn't fit, shrink and retry once.
+            if rc < 0:
+                page.insert_textbox(draw_rect, tr, fontsize=max(5.0, fs - 2),
+                                    fontname="helv", color=_int_to_rgb01(color), align=0)
+
+    out = doc.tobytes(garbage=3, deflate=True)
+    doc.close()
+    return out

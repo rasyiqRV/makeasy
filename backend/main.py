@@ -379,11 +379,12 @@ async def translate(
     text: str = Form(""),
     source: str = Form("auto"),
     target: str = Form("en"),
+    layout: str = Form("text"),
 ):
     try:
         if file is not None:
             data = await file.read()
-            result = text_tools.translate_pdf(data, source, target)
+            result = text_tools.translate_pdf(data, source, target, layout)
             return _pdf_response(result, "translated.pdf")
         if not text.strip():
             raise ValueError("Sediakan file PDF atau teks.")
